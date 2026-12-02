@@ -4,33 +4,32 @@
 # Full Support:
 # - Legacy color codes: &a, &b, &l, &r, etc.
 # - HEX color codes: &#FFAA00, &#55FF55, etc.
-# - Gradients: <gradient:#FF416C:#8A2387>&lTEXT</gradient>
-# - Rainbow effect: <rainbow>TEXT</rainbow>
+# - MiniMessage tags: <gradient:#FF416C:#8A2387>, <rainbow>, <click:...>, <hover:...>
 # ==============================================================================
 
 # Display names of days and daily schedule
 day-names:
-  DAILY: 'Daily'
-  MONDAY: 'Monday'
-  TUESDAY: 'Tuesday'
-  WEDNESDAY: 'Wednesday'
-  THURSDAY: 'Thursday'
-  FRIDAY: 'Friday'
-  SATURDAY: 'Saturday'
-  SUNDAY: 'Sunday'
+  DAILY: 'ᴅᴀɪʟʏ'
+  MONDAY: 'ᴍᴏɴᴅᴀʏ'
+  TUESDAY: 'ᴛᴜᴇѕᴅᴀʏ'
+  WEDNESDAY: 'ᴡᴇᴅɴᴇѕᴅᴀʏ'
+  THURSDAY: 'ᴛʜᴜʀѕᴅᴀʏ'
+  FRIDAY: 'ꜰʀɪᴅᴀʏ'
+  SATURDAY: 'ѕᴀᴛᴜʀᴅᴀʏ'
+  SUNDAY: 'ѕᴜɴᴅᴀʏ'
 
 # Time unit names
 time-units:
-  days: 'days'
-  hours: 'hours'
-  minutes: 'minutes'
-  seconds: 'seconds'
+  days: 'ᴅᴀʏѕ'
+  hours: 'ʜᴏᴜʀѕ'
+  minutes: 'ᴍɪɴᴜᴛᴇѕ'
+  seconds: 'ѕᴇᴄᴏɴᴅѕ'
 
 # Title & Subtitle configuration
 title:
   enabled: true
-  title: '<gradient:#FF416C:#8A2387>&lSERVER RESTART</gradient>'
-  subtitle: '&#f1c40fRestarting in &#e74c3c%time%&#f1c40f seconds'
+  title: '<gradient:#FF416C:#8A2387>&lѕᴇʀᴠᴇʀ ʀᴇѕᴛᴀʀᴛ</gradient>'
+  subtitle: '&#f1c40fʙʀʙ ɪɴ &#e74c3c%time%&#f1c40f ѕᴇᴄѕ, ʜᴏʟᴅ ᴛɪɢʜᴛ!'
   fade-in: 10
   stay: 25
   fade-out: 10
@@ -38,48 +37,55 @@ title:
 # Action Bar configuration
 actionbar:
   enabled: true
-  message: '&#f39c12⚠️ Server restarting in &#e74c3c%time% &#f39c12seconds...'
+  message: '&#f39c12⚡ ɴᴀᴘ ᴛɪᴍᴇ ɪɴ &#e74c3c%time%&#f39c12ѕ — ᴡʀᴀᴘ ᴜᴘ ʏᴏᴜʀ ѕᴛᴜꜰꜰ!'
 
 # In-game chat messages
 messages:
   # Countdown chat message
-  chat-countdown: '&#e74c3c&l[Server] &#ffffffServer will restart in &#f1c40f%time% &#ffffffseconds!'
-  
+  chat-countdown: '&#e74c3c&l[ѕᴇʀᴠᴇʀ] &#ffffffʏᴏ, ѕᴇʀᴠᴇʀ ɪѕ ʀᴇѕᴛᴀʀᴛɪɴɢ ɪɴ &#f1c40f%time% &#ffffffѕᴇᴄᴏɴᴅѕ! ɴᴏ ᴘᴀɴɪᴄ!'
+
   # World saving message
-  saving: '&#f39c12&l[Server] &#ffffffSaving world data, please wait...'
-  
+  saving: '&#f39c12&l[ѕᴇʀᴠᴇʀ] &#ffffffѕᴀᴠɪɴɢ ᴀʟʟ ᴡᴏʀʟᴅ ᴅᴀᴛᴀ, ʟᴇᴛ ɪᴛ ᴄᴏᴏᴋ...'
+
   # World saved message
-  saved: '&#2ecc71&l[Server] &#ffffffAll world data saved successfully!'
-  
+  saved: '&#2ecc71&l[ѕᴇʀᴠᴇʀ] &#ffffffᴀʟʟ ᴡᴏʀʟᴅѕ ѕᴀᴠᴇᴅ ѕᴀꜰᴇʟʏ! ᴡᴇ ɢᴏᴏᴅ!'
+
   # Message when sending players to Lobby
-  kick-lobby: '&#e74c3c&l[Server Restarting]\n&#f1c40fConnecting you to the Lobby server...'
-  
+  kick-lobby: '&#e74c3c&l[ѕᴇʀᴠᴇʀ ʀᴇѕᴛᴀʀᴛɪɴɢ]\n&#f1c40fʏᴇᴇᴛɪɴɢ ʏᴏᴜ ᴛᴏ ᴛʜᴇ ʟᴏʙʙʏ ꜰᴏʀ ᴀ ѕᴇᴄ...'
+
   # Message when kicking remaining players during shutdown
-  kick-shutdown: '&#e74c3c&l[SERVER RESTART]\n\n&#ffffffThe server is restarting as scheduled.\n&#f1c40fPlease reconnect in 1-2 minutes!'
+  kick-shutdown: '&#e74c3c&l[ѕᴇʀᴠᴇʀ ʀᴇѕᴛᴀʀᴛ]\n\n&#ffffffѕᴇʀᴠᴇʀ ɪѕ ᴛᴀᴋɪɴɢ ᴀ ǫᴜɪᴄᴋ ʀᴇʙᴏᴏᴛ ɴᴀᴘ.\n&#f1c40fʜᴏᴘ ʙᴀᴄᴋ ɪɴ 1-2 ᴍɪɴᴜᴛᴇѕ, ʙᴇѕᴛɪᴇ!'
 
   # Next restart infotime (/rar infotime)
   infotime:
-    header: '&#f1c40f⌚ &lNEXT SCHEDULED RESTART:'
-    time: '&#7f8c8d➥ &#2ecc71Time: &#ffffff%hour%:%minute%'
-    day: '&#7f8c8d➥ &#2ecc71Day: &#ffffff%day%'
-    remaining: '&#7f8c8d➥ &#2ecc71Remaining: &#ffffff%days% %hours% %minutes% %seconds%'
-    not-found: '&#e74c3cNo scheduled restart found in configuration!'
+    header: '&#f1c40f⌚ &lɴᴇxᴛ ѕᴄʜᴇᴅᴜʟᴇᴅ ʀᴇѕᴛᴀʀᴛ:'
+    time: '&#7f8c8d➥ &#2ecc71ᴛɪᴍᴇ: &#ffffff%hour%:%minute%'
+    day: '&#7f8c8d➥ &#2ecc71ᴅᴀʏ: &#ffffff%day%'
+    remaining: '&#7f8c8d➥ &#2ecc71ʀᴇᴍᴀɪɴɪɴɢ: &#ffffff%days% %hours% %minutes% %seconds%'
+    not-found: '&#e74c3cɴᴏ ѕᴄʜᴇᴅᴜʟᴇᴅ ʀᴇѕᴛᴀʀᴛ ꜰᴏᴜɴᴅ ɪɴ ᴄᴏɴꜰɪɢ! ᴄʜɪʟʟ ᴍᴏᴅᴇ ᴏɴ.'
 
   # Administrative command messages
   commands:
-    no-permission: '&#e74c3cYou do not have permission to execute this command!'
-    invalid-time: '&#e74c3cCountdown time must be a valid positive integer (seconds)!'
-    invalid-delay: '&#e74c3cDelay time must be a valid positive integer (seconds)!'
-    invalid-command: '&#e74c3cInvalid command usage! Use: &#ffffff/%label% <reload|start|cancel|infotime>'
-    already-restarting: '&#e74c3cA server restart countdown is already in progress!'
-    not-restarting: '&#e74c3cThere is no active restart process to cancel!'
-    cancel-success: '&#2ecc71Server restart sequence has been cancelled successfully!'
-    reload-success: '&#2ecc71Configuration and language files reloaded successfully!'
-    start-success: '&#2ecc71Server restart sequence initiated for %time% seconds!'
+    no-permission: '&#e74c3cɴᴀʜ ꜰᴀᴍ, ʏᴏᴜ ᴅᴏɴ''ᴛ ʜᴀᴠᴇ ᴘᴇʀᴍɪѕѕɪᴏɴ ꜰᴏʀ ᴛʜᴀᴛ!'
+    invalid-time: '&#e74c3cᴛɪᴍᴇ ᴍᴜѕᴛ ʙᴇ ᴀ ᴘᴏѕɪᴛɪᴠᴇ ᴡʜᴏʟᴇ ɴᴜᴍʙᴇʀ (ѕᴇᴄᴏɴᴅѕ)!'
+    invalid-delay: '&#e74c3cᴅᴇʟᴀʏ ᴍᴜѕᴛ ʙᴇ ᴀ ᴘᴏѕɪᴛɪᴠᴇ ᴡʜᴏʟᴇ ɴᴜᴍʙᴇʀ (ѕᴇᴄᴏɴᴅѕ)!'
+    invalid-command: '&#e74c3cᴡʀᴏɴɢ ᴠɪʙᴇ! ᴛʀʏ: &#ffffff/%label% <reload|start|cancel|infotime|version>'
+    already-restarting: '&#e74c3cᴀ ʀᴇѕᴛᴀʀᴛ ᴄᴏᴜɴᴛᴅᴏᴡɴ ɪѕ ᴀʟʀᴇᴀᴅʏ ʀᴜɴɴɪɴɢ!'
+    not-restarting: '&#e74c3cɴᴏ ᴀᴄᴛɪᴠᴇ ʀᴇѕᴛᴀʀᴛ ᴛᴏ ᴄᴀɴᴄᴇʟ ʀɪɢʜᴛ ɴᴏᴡ!'
+    cancel-success: '&#2ecc71ʀᴇѕᴛᴀʀᴛ ᴄᴀɴᴄᴇʟʟᴇᴅ! ᴄʀɪѕɪѕ ᴀᴠᴇʀᴛᴇᴅ, ᴋᴇᴇᴘ ɢʀɪɴᴅɪɴɢ!'
+    reload-success: '&#2ecc71ᴄᴏɴꜰɪɢ & ʟᴀɴɢ ꜰɪʟᴇѕ ʀᴇʟᴏᴀᴅᴇᴅ! ꜰʀᴇѕʜ ᴀѕ ᴇᴠᴇʀ!'
+    start-success: '&#2ecc71ʟᴇᴛ''ѕ ɢᴏ! ѕᴇʀᴠᴇʀ ʀᴇѕᴛᴀʀᴛ ѕᴛᴀʀᴛᴇᴅ ꜰᴏʀ %time% ѕᴇᴄᴏɴᴅѕ!'
+    version:
+      checking: '&#f1c40f🔍 ᴄʜᴇᴄᴋɪɴɢ ꜰᴏʀ ᴜᴘᴅᴀᴛᴇѕ ᴏɴ ѕᴘɪɢᴏᴛᴍᴄ...'
+      up-to-date: '&#2ecc71✔ ʏᴏᴜ''ʀᴇ ᴠɪʙɪɴɢ ᴏɴ ᴛʜᴇ ʟᴀᴛᴇѕᴛ ᴠᴇʀѕɪᴏɴ (&#ffffff%current%&#2ecc71)!'
+      outdated: '&#f39c12✨ ɴᴇᴡ ᴜᴘᴅᴀᴛᴇ ᴅʀᴏᴘᴘᴇᴅ! ᴄᴜʀʀᴇɴᴛ: &#e74c3c%current% &#7f8c8d→ &#2ecc71ʟᴀᴛᴇѕᴛ: %latest% <click:open_url:''%url%''><hover:show_text:''&#2ecc71ᴄʟɪᴄᴋ ᴛᴏ ᴏᴘᴇɴ ѕᴘɪɢᴏᴛᴍᴄ!''>&#55ffff&n[ᴅᴏᴡɴʟᴏᴀᴅ]</hover></click>'
+      ahead: '&#55ffff🚀 ᴏʜᴏ! ʏᴏᴜ''ʀᴇ ᴏɴ ᴀ ᴅᴇᴠ/ʙᴇᴛᴀ ʙᴜɪʟᴅ (&#ffffff%current%&#55ffff vs ᴘᴜʙʟɪᴄ &#ffffff%latest%&#55ffff)!'
+      error: '&#e74c3c❌ ᴄᴏᴜʟᴅɴ''ᴛ ʀᴇᴀᴄʜ ѕᴘɪɢᴏᴛᴍᴄ ʀɪɢʜᴛ ɴᴏᴡ. ᴛʀʏ ᴀɢᴀɪɴ ʟᴀᴛᴇʀ!'
     help:
-      - '&#7f8c8d&m-----------------&r <gradient:#f39c12:#f1c40f>&l[ ROYAUTORESTART ]</gradient> &#7f8c8d&m-----------------'
-      - '&#2ecc71/%label% reload &#7f8c8d- &#ffffffReload config and language files'
-      - '&#2ecc71/%label% start <seconds> [message] [delay] &#7f8c8d- &#ffffffStart manual server restart'
-      - '&#2ecc71/%label% cancel &#7f8c8d- &#ffffffCancel current restart countdown'
-      - '&#2ecc71/%label% infotime &#7f8c8d- &#ffffffCheck next scheduled restart time'
+      - '&#7f8c8d&m-----------------&r <gradient:#f39c12:#f1c40f>&l[ ʀᴏʏᴀᴜᴛᴏʀᴇѕᴛᴀʀᴛ ]</gradient> &#7f8c8d&m-----------------'
+      - '&#2ecc71/%label% reload &#7f8c8d- &#ffffffʀᴇʟᴏᴀᴅ ᴄᴏɴꜰɪɢ ᴀɴᴅ ʟᴀɴɢᴜᴀɢᴇ ꜰɪʟᴇѕ'
+      - '&#2ecc71/%label% start <seconds> [message] [delay] &#7f8c8d- &#ffffffѕᴛᴀʀᴛ ᴀ ᴍᴀɴᴜᴀʟ ʀᴇѕᴛᴀʀᴛ'
+      - '&#2ecc71/%label% cancel &#7f8c8d- &#ffffffᴄᴀɴᴄᴇʟ ᴛʜᴇ ᴄᴜʀʀᴇɴᴛ ʀᴇѕᴛᴀʀᴛ ᴄᴏᴜɴᴛᴅᴏᴡɴ'
+      - '&#2ecc71/%label% infotime &#7f8c8d- &#ffffffᴄʜᴇᴄᴋ ɴᴇxᴛ ѕᴄʜᴇᴅᴜʟᴇᴅ ʀᴇѕᴛᴀʀᴛ ᴛɪᴍᴇ'
+      - '&#2ecc71/%label% version &#7f8c8d- &#ffffffᴄʜᴇᴄᴋ ᴘʟᴜɢɪɴ ᴠᴇʀѕɪᴏɴ & ᴜᴘᴅᴀᴛᴇѕ'
       - '&#7f8c8d&m----------------------------------------------------'

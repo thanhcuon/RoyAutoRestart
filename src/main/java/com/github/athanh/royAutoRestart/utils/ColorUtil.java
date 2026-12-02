@@ -1,34 +1,89 @@
 package com.github.athanh.royAutoRestart.utils;
 
-import java.awt.Color;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Utility class for color processing in Minecraft messages.
+ * Utility class for color and rich-text processing using Adventure MiniMessage.
  * Supports:
+ * - All standard MiniMessage tags (<gradient:...>, <rainbow>, <red>, <bold>, <click:...>, <hover:...>, <#RRGGBB>, etc.)
+ * - Legacy gradient syntax with trailing non-hex tokens like <gradient:#aaaaaa:#bbbbbb:#cccccc:#N>
+ * - Hex colors (&#RRGGBB, §#RRGGBB, &x&r&r&g&g&b&b, §x§r§r§g§g§b§b)
  * - Legacy color & formatting codes (&0-&f, &k-&o, &r, §0-§f...)
- * - Hex colors (&#RRGGBB, &#rrggbb, #RRGGBB, &x&r&r&g&g&b&b, §x§r§r§g§g§b§b)
- * - Multi-stop gradients: <gradient:#color1:#color2:...>text</gradient> or <gradient:#aaaaaa:#bbbbbb:#cccccc:#N>text</gradient>
- * - Rainbow text: <rainbow>text</rainbow>
+ * - Mixing MiniMessage, Hex, and Legacy codes in the same line.
  */
 public final class ColorUtil {
 
-    private static final char COLOR_CHAR = '§';
+    private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
 
-    // Regex patterns
-    private static final Pattern AMPERSAND_HEX_PATTERN = Pattern.compile("(?i)[&§]#([0-9a-fA-F]{6})");
-    private static final Pattern GRADIENT_PATTERN = Pattern.compile("(?i)<gradient:([^>]+)>([\\s\\S]*?)</gradient>");
-    private static final Pattern RAINBOW_PATTERN = Pattern.compile("(?i)<rainbow(?:\\:([^>]+))?>([\\s\\S]*?)</rainbow>");
+    private static final LegacyComponentSerializer LEGACY_SERIALIZER = LegacyComponentSerializer.builder()
+            .character('§')
+            .hexColors()
+            .useUnusualXRepeatedCharacterHexFormat()
+            .build();
+
+    private static final PlainTextComponentSerializer PLAIN_SERIALIZER = PlainTextComponentSerializer.plainText();
+
+    private static final Pattern SPIGOT_HEX_PATTERN = Pattern.compile("(?i)[&§]x((?:[&§][0-9a-f]){6})");
+    private static final Pattern AMPERSAND_HEX_PATTERN = Pattern.compile("(?i)[&§]#([0-9a-f]{6})");
+    private static final Pattern LEGACY_CODE_PATTERN = Pattern.compile("(?i)[&§]([0-9a-fk-or])");
+    private static final Pattern GRADIENT_OPEN_PATTERN = Pattern.compile("(?i)<gradient:([^>]+)>");
+    private static final Pattern HEX_TOKEN_PATTERN = Pattern.compile("(?i)^#([0-9a-f]{3}|[0-9a-f]{6})$");
+
+    private static final Map<Character, String> LEGACY_TO_MINIMESSAGE = Map.ofEntries(
+            Map.entry('0', "<black>"),
+            Map.entry('1', "<dark_blue>"),
+            Map.entry('2', "<dark_green>"),
+            Map.entry('3', "<dark_aqua>"),
+            Map.entry('4', "<dark_red>"),
+            Map.entry('5', "<dark_purple>"),
+            Map.entry('6', "<gold>"),
+            Map.entry('7', "<gray>"),
+            Map.entry('8', "<dark_gray>"),
+            Map.entry('9', "<blue>"),
+            Map.entry('a', "<green>"),
+            Map.entry('b', "<aqua>"),
+            Map.entry('c', "<red>"),
+            Map.entry('d', "<light_purple>"),
+            Map.entry('e', "<yellow>"),
+            Map.entry('f', "<white>"),
+            Map.entry('k', "<obfuscated>"),
+            Map.entry('l', "<bold>"),
+            Map.entry('m', "<strikethrough>"),
+            Map.entry('n', "<underlined>"),
+            Map.entry('o', "<italic>"),
+            Map.entry('r', "<reset>")
+    );
 
     private ColorUtil() {
-        // Private constructor
+        // Utility class
     }
 
     /**
-     * Colorize a string with full support for legacy codes, hex codes, gradients, and rainbow.
+     * Parse text (supporting MiniMessage, Hex, and Legacy codes) into an Adventure {@link Component}.
+     *
+     * @param text Input text
+     * @return Parsed Component, or {@link Component#empty()} if null or empty
+     */
+    public static Component toComponent(String text) {
+        if (text == null || text.isEmpty()) {
+            return Component.empty();
+        }
+        String normalized = normalizeToMiniMessage(text);
+        return MINI_MESSAGE.deserialize(normalized);
+    }
+
+    /**
+     * Colorize a string into legacy §-formatted text (including §x§r§r§g§g§b§b hex codes)
+     * for compatibility with Bukkit/Spigot/Paper/Folia 1.18-26.3.
      *
      * @param text Text to colorize
      * @return Formatted legacy string containing § color codes
@@ -37,20 +92,7 @@ public final class ColorUtil {
         if (text == null || text.isEmpty()) {
             return text == null ? "" : text;
         }
-
-        // 1. Process rainbow tags first
-        text = processRainbow(text);
-
-        // 2. Process gradient tags
-        text = processGradients(text);
-
-        // 3. Process &#RRGGBB and §#RRGGBB hex patterns
-        text = processHexColors(text);
-
-        // 4. Process standard legacy & color codes
-        text = translateLegacyColorCodes(text);
-
-        return text;
+        return LEGACY_SERIALIZER.serialize(toComponent(text));
     }
 
     /**
@@ -71,7 +113,7 @@ public final class ColorUtil {
     }
 
     /**
-     * Strip all color codes and format tags from text.
+     * Strip all color codes, formatting, and MiniMessage tags from text.
      *
      * @param text Input text
      * @return Plain text without formatting
@@ -80,261 +122,141 @@ public final class ColorUtil {
         if (text == null || text.isEmpty()) {
             return "";
         }
-        // Remove gradient and rainbow tags if any
-        String stripped = text.replaceAll("(?i)<gradient:[^>]+>|</gradient>|<rainbow(?:\\:[^>]+)?>|</rainbow>", "");
-        // Remove &#RRGGBB hex codes
-        stripped = stripped.replaceAll("(?i)[&§]#[0-9a-fA-F]{6}", "");
-        // Remove §x spigot hex codes
-        stripped = stripped.replaceAll("(?i)§x(§[0-9a-fA-F]){6}", "");
-        // Remove standard § and & codes
-        stripped = stripped.replaceAll("(?i)[&§][0-9a-fk-or]", "");
-        return stripped;
+        return PLAIN_SERIALIZER.serialize(toComponent(text));
     }
 
     /**
-     * Process <gradient:...>content</gradient> tags.
+     * Pre-normalize legacy &amp;/§ codes, &#RRGGBB, &amp;x&amp;r..., and legacy &lt;gradient:...:#N&gt;
+     * into standard MiniMessage tags while leaving existing tag attributes untouched.
      */
-    private static String processGradients(String text) {
-        Matcher matcher = GRADIENT_PATTERN.matcher(text);
-        StringBuffer sb = new StringBuffer();
+    private static String normalizeToMiniMessage(String text) {
+        // 1. Normalize legacy <gradient:#a:#b:#c:#N> tags
+        String result = normalizeGradientTags(text);
 
-        while (matcher.find()) {
-            String colorsPart = matcher.group(1);
-            String content = matcher.group(2);
-
-            if (content == null || content.isEmpty()) {
-                matcher.appendReplacement(sb, "");
-                continue;
-            }
-
-            // Extract hex color stops
-            String[] tokens = colorsPart.split(":");
-            List<Color> colorStops = new ArrayList<>();
-            for (String token : tokens) {
-                token = token.trim();
-                if (token.startsWith("#") && (token.length() == 7 || token.length() == 4)) {
-                    try {
-                        colorStops.add(parseHexColor(token));
-                    } catch (Exception ignored) {}
-                }
-            }
-
-            if (colorStops.isEmpty()) {
-                matcher.appendReplacement(sb, Matcher.quoteReplacement(content));
-            } else if (colorStops.size() == 1) {
-                String hex = toSpigotHex(colorStops.get(0));
-                matcher.appendReplacement(sb, Matcher.quoteReplacement(hex + content));
-            } else {
-                String gradientResult = applyGradient(content, colorStops);
-                matcher.appendReplacement(sb, Matcher.quoteReplacement(gradientResult));
-            }
-        }
-        matcher.appendTail(sb);
-        return sb.toString();
-    }
-
-    private static Color parseHexColor(String hex) {
-        if (hex.startsWith("#")) {
-            hex = hex.substring(1);
-        }
-        if (hex.length() == 3) {
-            // Expand #RGB to #RRGGBB
-            char r = hex.charAt(0);
-            char g = hex.charAt(1);
-            char b = hex.charAt(2);
-            hex = "" + r + r + g + g + b + b;
-        }
-        int rgb = Integer.parseInt(hex, 16);
-        return new Color(rgb);
-    }
-
-    /**
-     * Interpolate colors across a string, preserving inner formatting codes (&l, &o, &n, &m, &k).
-     */
-    private static String applyGradient(String text, List<Color> colors) {
-        StringBuilder result = new StringBuilder();
-        int visibleLength = getVisibleLength(text);
-        if (visibleLength == 0) {
-            return text;
-        }
-
-        int totalSegments = colors.size() - 1;
-        int charIndex = 0;
-        String activeFormats = "";
-
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-
-            // Check if this is a format code (e.g. &l, §o, &r...)
-            if ((c == '&' || c == '§') && i + 1 < text.length()) {
-                char code = Character.toLowerCase(text.charAt(i + 1));
-                if ("0123456789abcdef".indexOf(code) != -1) {
-                    activeFormats = "";
-                    i++;
-                    continue;
-                } else if ("klmno".indexOf(code) != -1) {
-                    activeFormats += "§" + code;
-                    i++;
-                    continue;
-                } else if (code == 'r') {
-                    activeFormats = "";
-                    i++;
+        // 2. Replace legacy codes only outside of <...> tags so URLs/attributes inside tags are never corrupted
+        StringBuilder out = new StringBuilder(result.length() + 16);
+        int i = 0;
+        int len = result.length();
+        while (i < len) {
+            char c = result.charAt(i);
+            if (c == '<') {
+                int closeIdx = findTagClose(result, i);
+                if (closeIdx != -1) {
+                    out.append(result, i, closeIdx + 1);
+                    i = closeIdx + 1;
                     continue;
                 }
             }
-
-            // Calculate interpolation factor (0.0 to 1.0)
-            float ratio = visibleLength == 1 ? 0f : (float) charIndex / (visibleLength - 1);
-            float scaledRatio = ratio * totalSegments;
-            int segment = Math.min((int) scaledRatio, totalSegments - 1);
-            float localRatio = scaledRatio - segment;
-
-            Color c1 = colors.get(segment);
-            Color c2 = colors.get(segment + 1);
-            Color interpolated = interpolateColor(c1, c2, localRatio);
-
-            result.append(toSpigotHex(interpolated));
-            if (!activeFormats.isEmpty()) {
-                result.append(activeFormats);
+            int nextTag = result.indexOf('<', i);
+            String segment = (nextTag == -1) ? result.substring(i) : result.substring(i, nextTag);
+            out.append(replaceLegacySegment(segment));
+            if (nextTag == -1) {
+                break;
             }
-            result.append(c);
+            i = nextTag;
+        }
+        return out.toString();
+    }
 
-            charIndex++;
+    private static int findTagClose(String s, int openIdx) {
+        boolean inSingleQuote = false;
+        boolean inDoubleQuote = false;
+        for (int i = openIdx + 1; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (ch == '\'' && !inDoubleQuote) {
+                inSingleQuote = !inSingleQuote;
+            } else if (ch == '"' && !inSingleQuote) {
+                inDoubleQuote = !inDoubleQuote;
+            } else if (ch == '>' && !inSingleQuote && !inDoubleQuote) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static String replaceLegacySegment(String segment) {
+        if (segment.isEmpty()) {
+            return segment;
         }
 
-        return result.toString();
+        // Convert &x&r&r&g&g&b&b / §x§r§r§g§g§b§b -> <#rrggbb>
+        Matcher spigotMatcher = SPIGOT_HEX_PATTERN.matcher(segment);
+        StringBuilder sb1 = new StringBuilder();
+        while (spigotMatcher.find()) {
+            String rawDigits = spigotMatcher.group(1).replaceAll("[&§]", "").toLowerCase();
+            spigotMatcher.appendReplacement(sb1, Matcher.quoteReplacement("<#" + rawDigits + ">"));
+        }
+        spigotMatcher.appendTail(sb1);
+
+        // Convert &#RRGGBB / §#RRGGBB -> <#rrggbb>
+        Matcher hexMatcher = AMPERSAND_HEX_PATTERN.matcher(sb1.toString());
+        StringBuilder sb2 = new StringBuilder();
+        while (hexMatcher.find()) {
+            String replacement = "<#" + hexMatcher.group(1).toLowerCase() + ">";
+            hexMatcher.appendReplacement(sb2, Matcher.quoteReplacement(replacement));
+        }
+        hexMatcher.appendTail(sb2);
+
+        // Convert &0-9, &a-f, &k-o, &r -> MiniMessage tags
+        Matcher legacyMatcher = LEGACY_CODE_PATTERN.matcher(sb2.toString());
+        StringBuilder sb3 = new StringBuilder();
+        while (legacyMatcher.find()) {
+            char code = Character.toLowerCase(legacyMatcher.group(1).charAt(0));
+            String tag = LEGACY_TO_MINIMESSAGE.get(code);
+            if (tag != null) {
+                legacyMatcher.appendReplacement(sb3, Matcher.quoteReplacement(tag));
+            }
+        }
+        legacyMatcher.appendTail(sb3);
+
+        return sb3.toString();
     }
 
     /**
-     * Process <rainbow>content</rainbow> tags.
+     * Strip invalid trailing tokens (such as #N from old ColorUtil syntax) inside <gradient:...> tags.
      */
-    private static String processRainbow(String text) {
-        Matcher matcher = RAINBOW_PATTERN.matcher(text);
-        StringBuffer sb = new StringBuffer();
-
+    private static String normalizeGradientTags(String text) {
+        Matcher matcher = GRADIENT_OPEN_PATTERN.matcher(text);
+        StringBuilder sb = new StringBuilder();
         while (matcher.find()) {
-            String content = matcher.group(2);
-            if (content == null || content.isEmpty()) {
-                matcher.appendReplacement(sb, "");
-                continue;
-            }
-
-            int visibleLength = getVisibleLength(content);
-            if (visibleLength == 0) {
-                matcher.appendReplacement(sb, Matcher.quoteReplacement(content));
-                continue;
-            }
-
-            StringBuilder rainbowResult = new StringBuilder();
-            int charIndex = 0;
-            String activeFormats = "";
-
-            for (int i = 0; i < content.length(); i++) {
-                char c = content.charAt(i);
-
-                if ((c == '&' || c == '§') && i + 1 < content.length()) {
-                    char code = Character.toLowerCase(content.charAt(i + 1));
-                    if ("klmno".indexOf(code) != -1) {
-                        activeFormats += "§" + code;
-                        i++;
-                        continue;
-                    } else if (code == 'r') {
-                        activeFormats = "";
-                        i++;
-                        continue;
+            String body = matcher.group(1);
+            String[] tokens = body.split(":");
+            List<String> validTokens = new ArrayList<>(tokens.length);
+            for (String raw : tokens) {
+                String token = raw.trim();
+                if (token.isEmpty()) {
+                    continue;
+                }
+                if (token.startsWith("#")) {
+                    if (HEX_TOKEN_PATTERN.matcher(token).matches()) {
+                        validTokens.add(expandShortHex(token));
                     }
+                    // Ignore invalid # tokens like #N
+                } else {
+                    validTokens.add(token);
                 }
-
-                float hue = (float) charIndex / Math.max(1, visibleLength);
-                Color color = Color.getHSBColor(hue, 0.85f, 1.0f);
-
-                rainbowResult.append(toSpigotHex(color));
-                if (!activeFormats.isEmpty()) {
-                    rainbowResult.append(activeFormats);
-                }
-                rainbowResult.append(c);
-
-                charIndex++;
             }
-
-            matcher.appendReplacement(sb, Matcher.quoteReplacement(rainbowResult.toString()));
+            String replacement;
+            if (validTokens.isEmpty()) {
+                replacement = "<gradient:" + body + ">";
+            } else if (validTokens.size() == 1 && validTokens.get(0).startsWith("#")) {
+                replacement = "<" + validTokens.get(0) + ">";
+            } else {
+                replacement = "<gradient:" + String.join(":", validTokens) + ">";
+            }
+            matcher.appendReplacement(sb, Matcher.quoteReplacement(replacement));
         }
         matcher.appendTail(sb);
         return sb.toString();
     }
 
-    /**
-     * Replace &#RRGGBB or §#RRGGBB with §x§r§r§g§g§b§b format (lowercase).
-     */
-    private static String processHexColors(String text) {
-        Matcher matcher = AMPERSAND_HEX_PATTERN.matcher(text);
-        StringBuffer sb = new StringBuffer();
-
-        while (matcher.find()) {
-            String hex = matcher.group(1).toLowerCase();
-            StringBuilder spigotHex = new StringBuilder("§x");
-            for (char ch : hex.toCharArray()) {
-                spigotHex.append('§').append(ch);
-            }
-            matcher.appendReplacement(sb, Matcher.quoteReplacement(spigotHex.toString()));
+    private static String expandShortHex(String hex) {
+        if (hex.length() == 4) {
+            char r = hex.charAt(1);
+            char g = hex.charAt(2);
+            char b = hex.charAt(3);
+            return "#" + r + r + g + g + b + b;
         }
-        matcher.appendTail(sb);
-        return sb.toString();
-    }
-
-    /**
-     * Translate alternate color codes '&' to '§'.
-     */
-    private static String translateLegacyColorCodes(String text) {
-        char[] b = text.toCharArray();
-        for (int i = 0; i < b.length - 1; i++) {
-            if (b[i] == '&' && "0123456789AaBbCcDdEeFfKkLlMmNnOoRrXx".indexOf(b[i + 1]) > -1) {
-                b[i] = COLOR_CHAR;
-                b[i + 1] = Character.toLowerCase(b[i + 1]);
-            }
-        }
-        return new String(b);
-    }
-
-    /**
-     * Convert java.awt.Color to §x§r§r§g§g§b§b string (standard Spigot format).
-     */
-    public static String toSpigotHex(Color color) {
-        String hex = String.format("%02x%02x%02x", color.getRed(), color.getGreen(), color.getBlue()).toLowerCase();
-        StringBuilder sb = new StringBuilder("§x");
-        for (char c : hex.toCharArray()) {
-            sb.append('§').append(c);
-        }
-        return sb.toString();
-    }
-
-    /**
-     * Linearly interpolate between two colors.
-     */
-    private static Color interpolateColor(Color c1, Color c2, float factor) {
-        factor = Math.max(0f, Math.min(1f, factor));
-        int r = (int) (c1.getRed() + factor * (c2.getRed() - c1.getRed()));
-        int g = (int) (c1.getGreen() + factor * (c2.getGreen() - c1.getGreen()));
-        int b = (int) (c1.getBlue() + factor * (c2.getBlue() - c1.getBlue()));
-        return new Color(r, g, b);
-    }
-
-    /**
-     * Count visible characters in text (ignoring & and § format codes).
-     */
-    private static int getVisibleLength(String text) {
-        int length = 0;
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            if ((c == '&' || c == '§') && i + 1 < text.length()) {
-                char code = Character.toLowerCase(text.charAt(i + 1));
-                if ("0123456789abcdefklmnorx".indexOf(code) != -1) {
-                    i++;
-                    continue;
-                }
-            }
-            length++;
-        }
-        return length;
+        return hex;
     }
 }

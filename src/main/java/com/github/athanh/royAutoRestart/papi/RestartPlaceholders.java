@@ -39,7 +39,7 @@ public class RestartPlaceholders extends PlaceholderExpansion {
 
     @Override
     public @NotNull String getVersion() {
-        return "2.0.0";
+        return plugin.getDescription().getVersion();
     }
 
     @Override

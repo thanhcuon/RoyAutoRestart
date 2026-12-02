@@ -1,5 +1,6 @@
 package com.github.athanh.royAutoRestart.manager;
 
+import com.github.athanh.royAutoRestart.RoyAutoRestart;
 import com.github.athanh.royAutoRestart.config.ConfigManager;
 import com.github.athanh.royAutoRestart.config.LanguageManager;
 import com.github.athanh.royAutoRestart.models.RestartTime;
@@ -9,6 +10,7 @@ import com.github.athanh.royAutoRestart.utils.ColorUtil;
 import com.github.athanh.royAutoRestart.utils.ServerUtil;
 import com.google.common.io.ByteArrayDataOutput;
 import com.google.common.io.ByteStreams;
+import net.kyori.adventure.platform.bukkit.BukkitAudiences;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -114,7 +116,12 @@ public class RestartManager {
         }
 
         if (delaySeconds > 0) {
-            scheduler.runTaskLater(() -> startCountdown(seconds, customMessage), delaySeconds * 20L);
+            isRestarting = true;
+            TaskWrapper delayedTask = scheduler.runTaskLater(() -> {
+                if (!isRestarting) return;
+                startCountdown(seconds, customMessage);
+            }, (long) delaySeconds * 20L);
+            countdownTasks.add(delayedTask);
         } else {
             startCountdown(seconds, customMessage);
         }
@@ -134,7 +141,7 @@ public class RestartManager {
 
         // Notify in game
         String cancelMsg = languageManager.getMessage("messages.commands.cancel-success");
-        Bukkit.broadcastMessage(cancelMsg);
+        ServerUtil.broadcast(getAdventure(), cancelMsg);
 
         // Notify discord
         discordManager.sendCancelled();
@@ -186,7 +193,7 @@ public class RestartManager {
                     chatMsg = languageManager.getCountdownMessage(time);
                 }
                 if (!chatMsg.isEmpty()) {
-                    Bukkit.broadcastMessage(chatMsg);
+                    ServerUtil.broadcast(getAdventure(), chatMsg);
                 }
 
                 // 2. Title & Subtitle
@@ -197,8 +204,9 @@ public class RestartManager {
                     int stay = languageManager.getTitleStay();
                     int fadeOut = languageManager.getTitleFadeOut();
 
+                    BukkitAudiences adventure = getAdventure();
                     for (Player player : Bukkit.getOnlinePlayers()) {
-                        ServerUtil.sendTitle(player, title, subtitle, fadeIn, stay, fadeOut);
+                        ServerUtil.sendTitle(player, adventure, title, subtitle, fadeIn, stay, fadeOut);
                     }
                 }
 
@@ -206,8 +214,9 @@ public class RestartManager {
                 if (languageManager.isActionBarEnabled()) {
                     String actionBarMsg = languageManager.getActionBarMessage(time);
                     if (!actionBarMsg.isEmpty()) {
+                        BukkitAudiences adventure = getAdventure();
                         for (Player player : Bukkit.getOnlinePlayers()) {
-                            ServerUtil.sendActionBar(player, actionBarMsg);
+                            ServerUtil.sendActionBar(player, adventure, actionBarMsg);
                         }
                     }
                 }
@@ -247,12 +256,12 @@ public class RestartManager {
         if (configManager.isSaveWorlds()) {
             String savingMsg = languageManager.getSavingMessage();
             if (!savingMsg.isEmpty()) {
-                Bukkit.broadcastMessage(savingMsg);
+                ServerUtil.broadcast(getAdventure(), savingMsg);
             }
             ServerUtil.saveWorlds();
             String savedMsg = languageManager.getSavedMessage();
             if (!savedMsg.isEmpty()) {
-                Bukkit.broadcastMessage(savedMsg);
+                ServerUtil.broadcast(getAdventure(), savedMsg);
             }
         }
 
@@ -270,10 +279,7 @@ public class RestartManager {
             }
         }
 
-        // 3. Discord notification
-        discordManager.sendRestartingNow();
-
-        // 4. BungeeCord player transfer or graceful kick
+        // 3. BungeeCord player transfer or graceful kick
         if (configManager.isBungeecordEnabled()) {
             sendPlayersToLobbyAndRestart();
         } else {
@@ -285,11 +291,12 @@ public class RestartManager {
         String lobby = configManager.getLobbyServer();
         String kickLobbyMsg = languageManager.getKickLobbyMessage();
         int sendDelay = Math.max(10, configManager.getSendDelayTicks());
+        BukkitAudiences adventure = getAdventure();
 
         for (Player player : Bukkit.getOnlinePlayers()) {
             try {
                 if (!kickLobbyMsg.isEmpty()) {
-                    player.sendMessage(kickLobbyMsg);
+                    ServerUtil.sendMessage(player, adventure, kickLobbyMsg);
                 }
                 ByteArrayDataOutput out = ByteStreams.newDataOutput();
                 out.writeUTF("Connect");
@@ -301,7 +308,7 @@ public class RestartManager {
         }
 
         // Wait send delay ticks to give proxy time to move players, then kick any remaining and restart
-        scheduler.runTaskLater(this::kickRemainingPlayersAndRestart, sendDelay);
+        countdownTasks.add(scheduler.runTaskLater(this::kickRemainingPlayersAndRestart, sendDelay));
     }
 
     private void kickRemainingPlayersAndRestart() {
@@ -314,10 +321,15 @@ public class RestartManager {
 
         logRestartInfo();
 
-        // Give a short 5 tick buffer for network buffers to flush before stopping
-        scheduler.runTaskLater(() -> {
+        // Give a short 5 tick buffer for network buffers to flush, then send Discord notification & restart
+        countdownTasks.add(scheduler.runTaskLater(() -> {
+            discordManager.sendRestartingNowAndWait(3000L);
             ServerUtil.restartServer(configManager.getRestartCommand());
-        }, 5L);
+        }, 5L));
+    }
+
+    private BukkitAudiences getAdventure() {
+        return (plugin instanceof RoyAutoRestart rar) ? rar.getAdventure() : null;
     }
 
     private void logRestartInfo() {

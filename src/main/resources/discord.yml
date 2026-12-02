@@ -1,61 +1,220 @@
 # ==============================================================================
-#                  CẤU HÌNH DISCORD WEBHOOK (DISCORD.YML)
+#                  ROYAUTORESTART - DISCORD WEBHOOK CONFIGURATION
 # ==============================================================================
-# Tự động gửi thông báo trạng thái khởi động lại máy chủ lên Discord qua Webhook.
-# Toàn bộ tiến trình gửi được xử lý BẤT ĐỒNG BỘ (Async), không gây giật lag server.
+# Automatically send server restart notifications to a Discord channel via Webhook.
+# All requests are sent asynchronously with rate-limit handling and retries so
+# they never lag your server.
+#
+# ------------------------------------------------------------------------------
+# HOW TO CREATE A DISCORD WEBHOOK (STEP-BY-STEP):
+#   1. Open Discord and go to the server where you want notifications.
+#   2. Right-click the target text channel (e.g. #server-status) -> Edit Channel.
+#   3. Click "Integrations" in the left sidebar -> "Webhooks" -> "New Webhook".
+#   4. Give the webhook a name (e.g. "Server Status") and optional avatar.
+#   5. Click "Copy Webhook URL".
+#   6. Paste that URL into `webhook-url` below (keep the quotes!), and set
+#      `enabled: true`.
+#   7. Run `/rar reload` in-game or from console.
+#
+# SECURITY NOTE:
+#   Treat your Webhook URL like a password! Anyone with the URL can post to
+#   that channel. RoyAutoRestart never prints your webhook URL to console/logs.
+#
+# AVAILABLE PLACEHOLDERS:
+#   %time%      - Remaining countdown seconds (available in countdown event)
+#   %time_now%  - Current formatted date & time in your configured timezone
+#   %timezone%  - Configured timezone ID (e.g. Asia/Ho_Chi_Minh)
+#   %version%   - Current RoyAutoRestart plugin version
 # ==============================================================================
 
-# Bật hoặc tắt tích hợp Discord Webhook
+# Enable or disable Discord Webhook notifications
 enabled: false
 
-# Đường dẫn URL Webhook của kênh Discord bạn muốn nhận thông báo
-webhook-url: "YOUR_DISCORD_WEBHOOK_URL_HERE"
+# Your Discord Webhook URL (must start with https://)
+webhook-url: ""
 
-# Tên hiển thị của Bot gửi tin nhắn trên Discord
+# Override the webhook's default display name (leave "" to use Discord's default)
 username: "RoyAutoRestart"
 
-# Link hình ảnh đại diện (Avatar) của Bot (để trống nếu dùng mặc định của Webhook)
+# Override the webhook's default avatar image URL (leave "" to use Discord's default)
 avatar-url: ""
 
-# Các mốc thời gian đếm ngược (tính bằng giây) sẽ gửi thông báo lên Discord
+# Send messages as Text-To-Speech (TTS)
+tts: false
+
+# Optional: For Forum or Media channels, specify a thread name to create/post into
+thread-name: ""
+
+# Optional Discord message flags
+flags:
+  # Do not show link/embed previews (Discord flag 4)
+  suppress-embeds: false
+  # Do not trigger push/desktop notifications (Discord flag 4096)
+  suppress-notifications: false
+
+# Control who can be pinged by webhook messages (useful if you put <@&ROLE_ID> in content)
+allowed-mentions:
+  # Allowed mention types: "roles", "users", "everyone"
+  parse:
+    - "roles"
+    - "users"
+  # Specific role IDs allowed to be pinged (leave empty to allow all parsed roles)
+  roles: []
+  # Specific user IDs allowed to be pinged (leave empty to allow all parsed users)
+  users: []
+
+# Countdown intervals (in seconds) that trigger the "countdown" Discord notification
 notify-intervals:
   - 60
   - 30
   - 10
   - 5
 
-# Cấu hình định dạng Discord Embed đẹp mắt
-embed:
-  # Sử dụng định dạng Embed (true) hoặc tin nhắn văn bản thông thường (false)
-  enabled: true
-  
-  # Màu viền của Embed (Mã màu HEX hoặc số thập phân)
-  # Ví dụ: #FFAA00 (Cam), #FF5555 (Đỏ), #55FF55 (Xanh lá)
-  color: "#FFAA00"
-  
-  # Cấu hình tiêu đề tác giả (Author)
+# Default author & footer inherited by any event embed unless overridden
+embed-defaults:
   author:
     name: "RoyAutoRestart System"
+    url: ""
     icon-url: ""
-    
-  # Cấu hình chân trang (Footer)
   footer:
-    text: "Server Auto Restart • %time_now%"
+    text: "RoyAutoRestart v%version% • %time_now% (%timezone%)"
     icon-url: ""
 
-# Nội dung các thông điệp gửi lên Discord
-messages:
-  # Tin nhắn đếm ngược
-  restart-countdown: "🔄 **Thông báo:** Máy chủ sẽ khởi động lại sau **%time%** giây!"
-  
-  # Tin nhắn khi máy chủ bắt đầu lưu dữ liệu và tắt
-  restarting-now: "⚠️ **Thông báo:** Máy chủ đang tiến hành khởi động lại và lưu dữ liệu..."
-  
-  # Tin nhắn khi máy chủ khởi động lại thành công và online trở lại
-  completed: "✅ **Thông báo:** Máy chủ đã khởi động lại thành công và sẵn sàng đón người chơi!"
-  
-  # Tin nhắn khi tiến trình khởi động lại bị hủy bỏ
-  cancelled: "❌ **Thông báo:** Tiến trình khởi động lại máy chủ đã bị hủy bỏ bởi Quản trị viên!"
-  
-  # Tin nhắn cảnh báo nếu máy chủ phản hồi chậm hoặc lỗi
-  failed: "❌ **Cảnh báo:** Máy chủ phản hồi chậm sau khi gửi lệnh khởi động lại!"
+# ==============================================================================
+# PER-EVENT NOTIFICATION SETTINGS
+# ==============================================================================
+# Each event has its own `enabled`, `content` (plain message above embed,
+# great for role pings like "<@&123456789012345678>"), and full `embed` config.
+events:
+
+  # Sent at each interval listed in `notify-intervals` before restart
+  countdown:
+    enabled: true
+    content: ""
+    embed:
+      enabled: true
+      title: "⏳ Scheduled Server Restart"
+      url: ""
+      description: "The server will restart in **%time%** seconds. Please wrap up your current activities!"
+      color: "#FFAA00"
+      timestamp: true
+      author:
+        name: ""
+        url: ""
+        icon-url: ""
+      footer:
+        text: ""
+        icon-url: ""
+      thumbnail:
+        url: ""
+      image:
+        url: ""
+      fields:
+        - name: "Time Remaining"
+          value: "%time%s"
+          inline: true
+        - name: "Server Time"
+          value: "%time_now%"
+          inline: true
+
+  # Sent right before the server saves worlds and shuts down
+  restarting-now:
+    enabled: true
+    content: ""
+    embed:
+      enabled: true
+      title: "🔄 Server Restarting Now"
+      url: ""
+      description: "Saving worlds and restarting the server now. We will be back online shortly!"
+      color: "#FF5555"
+      timestamp: true
+      author:
+        name: ""
+        url: ""
+        icon-url: ""
+      footer:
+        text: ""
+        icon-url: ""
+      thumbnail:
+        url: ""
+      image:
+        url: ""
+      fields: []
+
+  # Sent when the server finishes restarting and comes back online
+  completed:
+    enabled: true
+    content: ""
+    embed:
+      enabled: true
+      title: "✅ Server Online"
+      url: ""
+      description: "The server has restarted successfully and is ready for players!"
+      color: "#55FF55"
+      timestamp: true
+      author:
+        name: ""
+        url: ""
+        icon-url: ""
+      footer:
+        text: ""
+        icon-url: ""
+      thumbnail:
+        url: ""
+      image:
+        url: ""
+      fields:
+        - name: "Plugin Version"
+          value: "v%version%"
+          inline: true
+        - name: "Timezone"
+          value: "%timezone%"
+          inline: true
+
+  # Sent when a scheduled or manual restart is cancelled by an admin
+  cancelled:
+    enabled: true
+    content: ""
+    embed:
+      enabled: true
+      title: "❌ Restart Cancelled"
+      url: ""
+      description: "The pending server restart has been cancelled by an administrator."
+      color: "#AAAAAA"
+      timestamp: true
+      author:
+        name: ""
+        url: ""
+        icon-url: ""
+      footer:
+        text: ""
+        icon-url: ""
+      thumbnail:
+        url: ""
+      image:
+        url: ""
+      fields: []
+
+  # Sent if the restart process did not complete within the expected time
+  failed:
+    enabled: true
+    content: ""
+    embed:
+      enabled: true
+      title: "⚠️ Restart Alert"
+      url: ""
+      description: "The server did not complete its restart within the expected time. Please check the console."
+      color: "#AA0000"
+      timestamp: true
+      author:
+        name: ""
+        url: ""
+        icon-url: ""
+      footer:
+        text: ""
+        icon-url: ""
+      thumbnail:
+        url: ""
+      image:
+        url: ""
+      fields: []

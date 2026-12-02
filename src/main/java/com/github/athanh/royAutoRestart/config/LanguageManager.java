@@ -1,6 +1,7 @@
 package com.github.athanh.royAutoRestart.config;
 
 import com.github.athanh.royAutoRestart.utils.ColorUtil;
+import net.kyori.adventure.text.Component;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
@@ -18,6 +19,8 @@ import java.util.logging.Level;
  */
 public class LanguageManager {
 
+    private static final String DEFAULT_LANGUAGE = "en_us";
+
     private final Plugin plugin;
     private FileConfiguration langConfig;
     private FileConfiguration fallbackConfig;
@@ -32,14 +35,14 @@ public class LanguageManager {
      */
     public void loadLanguage(String langCode) {
         if (langCode == null || langCode.trim().isEmpty()) {
-            langCode = "vi_vn";
+            langCode = DEFAULT_LANGUAGE;
         }
         langCode = langCode.trim().toLowerCase();
         this.currentLanguage = langCode;
 
-        // Ensure default language files exist in plugins/RoyAutoRestart/lang/
-        saveDefaultLanguageFile("vi_vn.yml");
-        saveDefaultLanguageFile("en_us.yml");
+        // Ensure default language files exist and are updated with any new keys
+        saveOrUpdateDefaultLanguageFile("en_us.yml");
+        saveOrUpdateDefaultLanguageFile("vi_vn.yml");
 
         File langFolder = new File(plugin.getDataFolder(), "lang");
         if (!langFolder.exists()) {
@@ -50,15 +53,16 @@ public class LanguageManager {
         File langFile = new File(langFolder, fileName);
 
         if (!langFile.exists()) {
-            plugin.getLogger().warning("[RoyAutoRestart] Language file '" + fileName + "' not found! Falling back to 'vi_vn.yml'.");
-            langFile = new File(langFolder, "vi_vn.yml");
-            this.currentLanguage = "vi_vn";
+            plugin.getLogger().warning("[RoyAutoRestart] Language file '" + fileName + "' not found! Falling back to 'en_us.yml'.");
+            langFile = new File(langFolder, "en_us.yml");
+            this.currentLanguage = DEFAULT_LANGUAGE;
         }
 
         this.langConfig = YamlConfiguration.loadConfiguration(langFile);
 
-        // Load fallback config from embedded resource
-        InputStream fallbackStream = plugin.getResource("lang/" + (this.currentLanguage.equals("en_us") ? "en_us.yml" : "vi_vn.yml"));
+        // Load fallback config from embedded resource (prefer current language if built-in, otherwise en_us.yml)
+        String fallbackResource = this.currentLanguage.equals("vi_vn") ? "lang/vi_vn.yml" : "lang/en_us.yml";
+        InputStream fallbackStream = plugin.getResource(fallbackResource);
         if (fallbackStream != null) {
             this.fallbackConfig = YamlConfiguration.loadConfiguration(new InputStreamReader(fallbackStream, StandardCharsets.UTF_8));
         }
@@ -66,7 +70,7 @@ public class LanguageManager {
         plugin.getLogger().info("[RoyAutoRestart] Loaded language: " + this.currentLanguage);
     }
 
-    private void saveDefaultLanguageFile(String resourceName) {
+    private void saveOrUpdateDefaultLanguageFile(String resourceName) {
         File langFolder = new File(plugin.getDataFolder(), "lang");
         if (!langFolder.exists()) {
             langFolder.mkdirs();
@@ -77,6 +81,12 @@ public class LanguageManager {
                 plugin.saveResource("lang/" + resourceName, false);
             } catch (Throwable t) {
                 plugin.getLogger().log(Level.WARNING, "Failed to save default lang file: " + resourceName, t);
+            }
+        } else {
+            try {
+                ConfigUpdater.update(plugin, "lang/" + resourceName, targetFile);
+            } catch (Throwable t) {
+                plugin.getLogger().log(Level.WARNING, "Failed to update default lang file: " + resourceName, t);
             }
         }
     }
@@ -97,9 +107,9 @@ public class LanguageManager {
     /**
      * Retrieve a formatted colorized message with placeholder replacements.
      *
-     * @param path YAML path
+     * @param path         YAML path
      * @param placeholders Key-value replacement pairs (e.g. "%time%", "60", "%label%", "rar")
-     * @return Colorized string
+     * @return Colorized legacy string
      */
     public String getMessage(String path, Object... placeholders) {
         String msg = getRaw(path, "");
@@ -111,18 +121,27 @@ public class LanguageManager {
     }
 
     /**
+     * Retrieve a parsed Adventure {@link Component} with placeholder replacements.
+     *
+     * @param path         YAML path
+     * @param placeholders Key-value replacement pairs
+     * @return Parsed Component
+     */
+    public Component getComponent(String path, Object... placeholders) {
+        String msg = getRaw(path, "");
+        if (msg == null || msg.isEmpty()) {
+            return Component.empty();
+        }
+        msg = applyPlaceholders(msg, placeholders);
+        return ColorUtil.toComponent(msg);
+    }
+
+    /**
      * Retrieve a list of formatted colorized messages with placeholder replacements.
      */
     public List<String> getMessageList(String path, Object... placeholders) {
-        List<String> list = null;
-        if (langConfig != null && langConfig.contains(path)) {
-            list = langConfig.getStringList(path);
-        }
-        if ((list == null || list.isEmpty()) && fallbackConfig != null && fallbackConfig.contains(path)) {
-            list = fallbackConfig.getStringList(path);
-        }
-
-        if (list == null || list.isEmpty()) {
+        List<String> list = getRawList(path);
+        if (list.isEmpty()) {
             return new ArrayList<>();
         }
 
@@ -132,6 +151,34 @@ public class LanguageManager {
             result.add(ColorUtil.colorize(processed));
         }
         return result;
+    }
+
+    /**
+     * Retrieve a list of parsed Adventure {@link Component}s with placeholder replacements.
+     */
+    public List<Component> getComponentList(String path, Object... placeholders) {
+        List<String> list = getRawList(path);
+        if (list.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        List<Component> result = new ArrayList<>(list.size());
+        for (String line : list) {
+            String processed = applyPlaceholders(line, placeholders);
+            result.add(ColorUtil.toComponent(processed));
+        }
+        return result;
+    }
+
+    private List<String> getRawList(String path) {
+        List<String> list = null;
+        if (langConfig != null && langConfig.contains(path)) {
+            list = langConfig.getStringList(path);
+        }
+        if ((list == null || list.isEmpty()) && fallbackConfig != null && fallbackConfig.contains(path)) {
+            list = fallbackConfig.getStringList(path);
+        }
+        return list == null ? new ArrayList<>() : list;
     }
 
     private String applyPlaceholders(String text, Object... placeholders) {

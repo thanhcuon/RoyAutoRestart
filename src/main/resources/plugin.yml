@@ -2,6 +2,7 @@ name: RoyAutoRestart
 version: '2.0.0'
 main: com.github.athanh.royAutoRestart.RoyAutoRestart
 api-version: '1.18'
+folia-supported: true
 authors: [athanh]
 website: roymcvn.com
 softdepend: [PlaceholderAPI]
@@ -30,3 +31,6 @@ permissions:
   royautorestart.infotime:
     description: Allows checking the next scheduled restart time
     default: true
+  royautorestart.version:
+    description: Allows checking the plugin version and updates
+    default: op

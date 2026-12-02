@@ -2,15 +2,20 @@ package com.github.athanh.royAutoRestart.commands;
 
 import com.github.athanh.royAutoRestart.RoyAutoRestart;
 import com.github.athanh.royAutoRestart.config.LanguageManager;
+import com.github.athanh.royAutoRestart.utils.ColorUtil;
+import com.github.athanh.royAutoRestart.utils.VersionChecker;
+import net.kyori.adventure.platform.bukkit.BukkitAudiences;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
+import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Handles /royautorestart (/rar) commands.
@@ -25,34 +30,32 @@ public class RoyAutoRestartCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        LanguageManager lang = plugin.getLanguageManager();
-
         if (args.length == 0) {
             sendHelp(sender, label);
             return true;
         }
 
-        String sub = args[0].toLowerCase();
+        String sub = args[0].toLowerCase(Locale.ROOT);
 
         switch (sub) {
             case "reload": {
-                if (!sender.hasPermission("royautorestart.reload") && !sender.hasPermission("royautorestart.admin")) {
-                    sender.sendMessage(lang.getMessage("messages.commands.no-permission"));
+                if (!hasPermission(sender, "royautorestart.reload")) {
+                    sendLang(sender, "messages.commands.no-permission");
                     return true;
                 }
                 plugin.reloadConfiguration();
-                sender.sendMessage(plugin.getLanguageManager().getMessage("messages.commands.reload-success"));
+                sendLang(sender, "messages.commands.reload-success");
                 break;
             }
 
             case "start": {
-                if (!sender.hasPermission("royautorestart.start") && !sender.hasPermission("royautorestart.admin")) {
-                    sender.sendMessage(lang.getMessage("messages.commands.no-permission"));
+                if (!hasPermission(sender, "royautorestart.start")) {
+                    sendLang(sender, "messages.commands.no-permission");
                     return true;
                 }
 
                 if (args.length < 2) {
-                    sender.sendMessage(lang.getMessage("messages.commands.invalid-command", "%label%", label));
+                    sendLang(sender, "messages.commands.invalid-command", "%label%", label);
                     return true;
                 }
 
@@ -60,11 +63,11 @@ public class RoyAutoRestartCommand implements CommandExecutor, TabCompleter {
                 try {
                     time = Integer.parseInt(args[1]);
                     if (time <= 0) {
-                        sender.sendMessage(lang.getMessage("messages.commands.invalid-time"));
+                        sendLang(sender, "messages.commands.invalid-time");
                         return true;
                     }
                 } catch (NumberFormatException e) {
-                    sender.sendMessage(lang.getMessage("messages.commands.invalid-time"));
+                    sendLang(sender, "messages.commands.invalid-time");
                     return true;
                 }
 
@@ -72,18 +75,15 @@ public class RoyAutoRestartCommand implements CommandExecutor, TabCompleter {
                 int delay = 0;
 
                 if (args.length >= 3) {
-                    // Check if last arg is delay number or message
                     if (args.length >= 4) {
                         try {
                             delay = Integer.parseInt(args[args.length - 1]);
-                            // Message is everything between arg 2 and arg length - 2
                             StringBuilder msgBuilder = new StringBuilder();
                             for (int i = 2; i < args.length - 1; i++) {
                                 msgBuilder.append(args[i]).append(" ");
                             }
                             customMsg = msgBuilder.toString().trim();
                         } catch (NumberFormatException e) {
-                            // If last arg is not a number, all remaining args are message
                             StringBuilder msgBuilder = new StringBuilder();
                             for (int i = 2; i < args.length; i++) {
                                 msgBuilder.append(args[i]).append(" ");
@@ -91,7 +91,6 @@ public class RoyAutoRestartCommand implements CommandExecutor, TabCompleter {
                             customMsg = msgBuilder.toString().trim();
                         }
                     } else {
-                        // args.length == 3: could be delay or single word message
                         try {
                             delay = Integer.parseInt(args[2]);
                         } catch (NumberFormatException e) {
@@ -101,26 +100,26 @@ public class RoyAutoRestartCommand implements CommandExecutor, TabCompleter {
                 }
 
                 if (plugin.getRestartManager().isRestarting()) {
-                    sender.sendMessage(lang.getMessage("messages.commands.already-restarting"));
+                    sendLang(sender, "messages.commands.already-restarting");
                     return true;
                 }
 
                 boolean started = plugin.getRestartManager().startManualRestart(time, customMsg, delay);
                 if (started) {
-                    sender.sendMessage(lang.getMessage("messages.commands.start-success", "%time%", String.valueOf(time)));
+                    sendLang(sender, "messages.commands.start-success", "%time%", String.valueOf(time));
                 }
                 break;
             }
 
             case "cancel":
             case "stop": {
-                if (!sender.hasPermission("royautorestart.cancel") && !sender.hasPermission("royautorestart.admin")) {
-                    sender.sendMessage(lang.getMessage("messages.commands.no-permission"));
+                if (!hasPermission(sender, "royautorestart.cancel")) {
+                    sendLang(sender, "messages.commands.no-permission");
                     return true;
                 }
 
                 if (!plugin.getRestartManager().isRestarting()) {
-                    sender.sendMessage(lang.getMessage("messages.commands.not-restarting"));
+                    sendLang(sender, "messages.commands.not-restarting");
                     return true;
                 }
 
@@ -131,12 +130,22 @@ public class RoyAutoRestartCommand implements CommandExecutor, TabCompleter {
             case "infotime":
             case "info":
             case "next": {
-                if (!sender.hasPermission("royautorestart.infotime") && !sender.hasPermission("royautorestart.admin")) {
-                    sender.sendMessage(lang.getMessage("messages.commands.no-permission"));
+                if (!hasPermission(sender, "royautorestart.infotime")) {
+                    sendLang(sender, "messages.commands.no-permission");
                     return true;
                 }
 
-                sender.sendMessage(plugin.getRestartManager().getNextRestartInfo());
+                sendRaw(sender, plugin.getRestartManager().getNextRestartInfo());
+                break;
+            }
+
+            case "version":
+            case "ver": {
+                if (!hasPermission(sender, "royautorestart.version")) {
+                    sendLang(sender, "messages.commands.no-permission");
+                    return true;
+                }
+                handleVersion(sender);
                 break;
             }
 
@@ -150,11 +159,52 @@ public class RoyAutoRestartCommand implements CommandExecutor, TabCompleter {
         return true;
     }
 
+    private void handleVersion(CommandSender sender) {
+        VersionChecker versionChecker = plugin.getVersionChecker();
+        if (versionChecker == null) {
+            sendLang(sender, "messages.commands.version.error");
+            return;
+        }
+
+        sendLang(sender, "messages.commands.version.checking");
+
+        versionChecker.checkAsync().thenAccept(result -> {
+            if (sender instanceof Player player && !player.isOnline()) {
+                return;
+            }
+            switch (result.status()) {
+                case UP_TO_DATE -> sendLang(sender, "messages.commands.version.up-to-date",
+                        "%current%", result.currentVersion());
+                case OUTDATED -> sendLang(sender, "messages.commands.version.outdated",
+                        "%current%", result.currentVersion(),
+                        "%latest%", result.latestVersion(),
+                        "%url%", VersionChecker.RESOURCE_URL);
+                case AHEAD -> sendLang(sender, "messages.commands.version.ahead",
+                        "%current%", result.currentVersion(),
+                        "%latest%", result.latestVersion());
+                case ERROR -> sendLang(sender, "messages.commands.version.error");
+            }
+        });
+    }
+
     private void sendHelp(CommandSender sender, String label) {
         LanguageManager lang = plugin.getLanguageManager();
+        BukkitAudiences adventure = plugin.getAdventure();
+        if (adventure != null) {
+            List<net.kyori.adventure.text.Component> helpComponents = lang.getComponentList("messages.commands.help", "%label%", label);
+            if (helpComponents.isEmpty()) {
+                sendLang(sender, "messages.commands.invalid-command", "%label%", label);
+            } else {
+                var audience = adventure.sender(sender);
+                for (net.kyori.adventure.text.Component line : helpComponents) {
+                    audience.sendMessage(line);
+                }
+            }
+            return;
+        }
         List<String> helpLines = lang.getMessageList("messages.commands.help", "%label%", label);
         if (helpLines.isEmpty()) {
-            sender.sendMessage(lang.getMessage("messages.commands.invalid-command", "%label%", label));
+            sendLang(sender, "messages.commands.invalid-command", "%label%", label);
         } else {
             for (String line : helpLines) {
                 sender.sendMessage(line);
@@ -162,20 +212,64 @@ public class RoyAutoRestartCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    private boolean hasPermission(CommandSender sender, String permission) {
+        return sender.hasPermission(permission) || sender.hasPermission("royautorestart.admin");
+    }
+
+    private void sendLang(CommandSender sender, String path, Object... placeholders) {
+        LanguageManager lang = plugin.getLanguageManager();
+        String raw = lang.getRaw(path, "");
+        if (raw == null || raw.isEmpty()) {
+            return;
+        }
+        if (placeholders != null && placeholders.length >= 2) {
+            for (int i = 0; i < placeholders.length - 1; i += 2) {
+                raw = raw.replace(String.valueOf(placeholders[i]), String.valueOf(placeholders[i + 1]));
+            }
+        }
+        sendRaw(sender, raw);
+    }
+
+    private void sendRaw(CommandSender sender, String text) {
+        if (text == null || text.isEmpty()) {
+            return;
+        }
+        BukkitAudiences adventure = plugin.getAdventure();
+        if (adventure != null) {
+            adventure.sender(sender).sendMessage(ColorUtil.toComponent(text));
+        } else {
+            sender.sendMessage(ColorUtil.colorize(text));
+        }
+    }
+
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            List<String> subcommands = Arrays.asList("reload", "start", "cancel", "infotime", "help");
+            String prefix = args[0].toLowerCase(Locale.ROOT);
             List<String> results = new ArrayList<>();
-            for (String sub : subcommands) {
-                if (sub.startsWith(args[0].toLowerCase())) {
-                    results.add(sub);
-                }
+
+            if (hasPermission(sender, "royautorestart.reload") && "reload".startsWith(prefix)) {
+                results.add("reload");
+            }
+            if (hasPermission(sender, "royautorestart.start") && "start".startsWith(prefix)) {
+                results.add("start");
+            }
+            if (hasPermission(sender, "royautorestart.cancel") && "cancel".startsWith(prefix)) {
+                results.add("cancel");
+            }
+            if (hasPermission(sender, "royautorestart.infotime") && "infotime".startsWith(prefix)) {
+                results.add("infotime");
+            }
+            if (hasPermission(sender, "royautorestart.version") && "version".startsWith(prefix)) {
+                results.add("version");
+            }
+            if ("help".startsWith(prefix)) {
+                results.add("help");
             }
             return results;
         }
 
-        if (args.length == 2 && args[0].equalsIgnoreCase("start")) {
+        if (args.length == 2 && args[0].equalsIgnoreCase("start") && hasPermission(sender, "royautorestart.start")) {
             return Arrays.asList("30", "60", "120", "300");
         }
 

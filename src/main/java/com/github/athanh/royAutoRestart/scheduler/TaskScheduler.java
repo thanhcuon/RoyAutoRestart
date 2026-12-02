@@ -1,5 +1,6 @@
 package com.github.athanh.royAutoRestart.scheduler;
 
+import org.bukkit.entity.Entity;
 import org.bukkit.plugin.Plugin;
 
 /**
@@ -32,6 +33,11 @@ public interface TaskScheduler {
      * Run a task asynchronously after a delay in ticks.
      */
     TaskWrapper runTaskLaterAsync(Runnable runnable, long delayTicks);
+
+    /**
+     * Run a task on the region/thread owning the given entity (safe for player.updateCommands() on Folia).
+     */
+    TaskWrapper runAtEntity(Entity entity, Runnable runnable);
 
     /**
      * Cancel all tasks managed by this scheduler.

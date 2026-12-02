@@ -1,55 +1,80 @@
 # ==============================================================================
 #                      ROYAUTORESTART CONFIGURATION FILE
 # ==============================================================================
-# Plugin tự động khởi động lại máy chủ Minecraft chuyên nghiệp, an toàn, mượt mà.
-# Hỗ trợ đầy đủ: Spigot, Bukkit, Paper, Leaf, Purpur, Folia (1.18.x -> 26.x)
-# Tác giả: athanh (RoyMC)
+# Automatic, safe, and smooth server restart plugin for Minecraft.
+# Supported platforms: Spigot, Bukkit, Paper, Leaf, Purpur, Folia (1.18.x - 26.x)
+# Author: athanh (RoyMC)
 # ==============================================================================
 
-# Cấu hình ngôn ngữ hiển thị của plugin.
-# Các tệp ngôn ngữ nằm trong thư mục 'lang/'.
-# Tuỳ chọn có sẵn:
-#   - vi_vn : Tiếng Việt (Mặc định)
-#   - en_us : Tiếng Anh (English)
-# Bạn có thể tự thêm file ngôn ngữ mới vào thư mục lang/ (ví dụ: zh_cn.yml, ja_jp.yml) và điền tên file vào đây.
-language: "vi_vn"
+# ------------------------------------------------------------------------------
+# Language Settings
+# ------------------------------------------------------------------------------
+# Purpose: Sets the display language for all plugin messages.
+#          Language files are stored in the 'plugins/RoyAutoRestart/lang/' folder.
+# Valid values:
+#   - "en_us" : English (Default)
+#   - "vi_vn" : Vietnamese
+#   - Or any custom YAML file name placed in 'lang/' (e.g., "zh_cn", "ja_jp")
+# Default: "en_us"
+language: "en_us"
 
-# ==============================================================================
-#                      CẤU HÌNH MÚI GIỜ (TIMEZONE CONFIGURATION)
-# ==============================================================================
-# Thiết lập múi giờ cho máy chủ để đảm bảo lịch restart-schedule chạy chuẩn xác 100%
-# theo giờ địa phương của bạn, tránh lệch giờ khi thuê VPS/Dedicated tại nước ngoài
-# (Ví dụ: VPS ở Đức/Pháp chạy UTC+1/UTC+2, Mỹ chạy UTC-5/UTC-8, Singapore chạy UTC+8).
-#
-# Mặc định chuẩn Việt Nam: "Asia/Ho_Chi_Minh" (GMT+7)
-#
-# Các định dạng múi giờ hợp lệ:
-#   - Tên khu vực / Thành phố chuẩn IANA:
-#       + Việt Nam:        "Asia/Ho_Chi_Minh" hoặc "Asia/Saigon" (GMT+7)
-#       + Nhật Bản / Hàn:  "Asia/Tokyo", "Asia/Seoul" (GMT+9)
-#       + Singapore:       "Asia/Singapore" (GMT+8)
-#       + Châu Âu:         "Europe/London" (GMT+0/+1), "Europe/Paris", "Europe/Berlin" (GMT+1/+2)
-#       + Châu Mỹ:         "America/New_York" (GMT-5/-4), "America/Los_Angeles" (GMT-8/-7)
-#   - Độ lệch GMT/UTC:     "GMT+7", "UTC+7", "+07:00", "UTC+0", "GMT-5", v.v.
-#   - Dùng giờ gốc hệ điều hành máy chủ VPS: "SYSTEM"
+# ------------------------------------------------------------------------------
+# Command Aliases
+# ------------------------------------------------------------------------------
+# Purpose: Registers custom shortcut commands for '/royautorestart'.
+#          Aliases that conflict with another plugin are automatically skipped.
+# Valid values: List of lowercase command names without a leading '/'
+# Default: ["rar", "autorestart"]
+# Example: ["rar", "autorestart", "rs"]
+command-aliases:
+  - "rar"
+  - "autorestart"
+
+# ------------------------------------------------------------------------------
+# Update Checker
+# ------------------------------------------------------------------------------
+# Purpose: Checks SpigotMC for newer plugin versions on startup and via '/rar version'.
+update-checker:
+  # Valid values: true | false
+  # Default: true
+  enabled: true
+
+# ------------------------------------------------------------------------------
+# Timezone Configuration
+# ------------------------------------------------------------------------------
+# Purpose: Sets the timezone used for 'restart-schedule' so restarts run on your
+#          local clock even if your VPS/dedicated host is in another region.
+# Valid values:
+#   - IANA region/city IDs: "Asia/Ho_Chi_Minh", "Asia/Tokyo", "Asia/Singapore",
+#     "Europe/London", "Europe/Berlin", "America/New_York", "America/Los_Angeles"
+#   - GMT/UTC offsets: "GMT+7", "UTC+7", "+07:00", "GMT-5"
+#   - OS system clock: "SYSTEM"
+# Default: "Asia/Ho_Chi_Minh"
 timezone: "Asia/Ho_Chi_Minh"
 
-# ==============================================================================
-#                       LỊCH KHỞI ĐỘNG LẠI (RESTART SCHEDULE)
-# ==============================================================================
-# Định dạng cấu hình lịch restart (tính theo múi giờ 'timezone' đã cấu hình ở trên):
-# 1. Hàng ngày:   'DAILY;HH:mm'    (Ví dụ: 'DAILY;12:00' -> Khởi động lại mỗi ngày lúc 12:00 trưa)
-# 2. Thứ cụ thể:  'THỨ;HH:mm'      (Ví dụ: 'MONDAY;06:00' -> Thứ Hai lúc 06:00 sáng)
-# Các thứ hợp lệ: MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY
-# Thời gian theo định dạng 24 giờ (HH: 00-23, mm: 00-59).
+# ------------------------------------------------------------------------------
+# Restart Schedule
+# ------------------------------------------------------------------------------
+# Purpose: Defines when the server automatically restarts (in 24-hour format).
+# Valid formats:
+#   - 'DAILY;HH:mm'   : Restarts every day at HH:mm (Example: 'DAILY;12:00')
+#   - 'WEEKDAY;HH:mm' : Restarts on a specific day (Example: 'MONDAY;06:00')
+#     Valid weekdays: MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY
+# Default:
+#   - 'DAILY;12:00'
+#   - 'DAILY;00:00'
+#   - 'MONDAY;06:00'
+#   - 'FRIDAY;18:00'
 restart-schedule:
-  - 'DAILY;12:00'      # Khởi động lại hàng ngày vào lúc 12:00 trưa (Giờ Việt Nam)
-  - 'DAILY;00:00'      # Khởi động lại hàng ngày vào lúc 00:00 nửa đêm (Giờ Việt Nam)
-  - 'MONDAY;06:00'     # Thứ Hai lúc 06:00 sáng
-  - 'FRIDAY;18:00'     # Thứ Sáu lúc 18:00 chiều
+  - 'DAILY;12:00'
+  - 'DAILY;00:00'
+  - 'MONDAY;06:00'
+  - 'FRIDAY;18:00'
 
-# Các mốc thời gian đếm ngược (tính bằng giây) trước khi máy chủ chính thức khởi động lại.
-# Tại mỗi mốc này, plugin sẽ gửi thông báo Chat, Title, Action Bar, Âm thanh và Discord.
+# Purpose: Countdown milestones (in seconds) before the server restarts.
+#          At each milestone, chat, title, action bar, sound, and Discord alerts fire.
+# Valid values: List of positive integers (seconds)
+# Default: [60, 30, 10, 5, 4, 3, 2, 1]
 countdown-times:
   - 60
   - 30
@@ -60,54 +85,58 @@ countdown-times:
   - 2
   - 1
 
-# ==============================================================================
-#                      CẤU HÌNH BUNGEECORD / VELOCITY LOBBY
-# ==============================================================================
-# Tự động gửi người chơi về máy chủ sảnh (Lobby) trước khi máy chủ khởi động lại
-# để tránh người chơi bị văng ra khỏi mạng lưới máy chủ.
+# ------------------------------------------------------------------------------
+# BungeeCord / Velocity Lobby Transfer
+# ------------------------------------------------------------------------------
+# Purpose: Automatically sends online players to a lobby server before shutdown
+#          so they stay connected to your network.
 bungeecord:
-  # Bật/Tắt tính năng chuyển người chơi về Lobby
+  # Enable or disable lobby transfer before restart (true | false). Default: true
   enabled: true
-  
-  # Tên máy chủ Lobby được cấu hình trong proxy (BungeeCord / Velocity / Waterfall)
+
+  # Target lobby server name as configured in BungeeCord / Velocity. Default: "lobby"
   lobby-server: "lobby"
-  
-  # Khoảng thời gian chờ (tính bằng tick, 20 ticks = 1 giây) sau khi gửi người chơi về Lobby
-  # trước khi thực hiện kick các người chơi còn sót lại và tắt máy chủ.
+
+  # Delay in ticks (20 ticks = 1 second) after sending players to lobby
+  # before kicking remaining players and stopping the server. Default: 20
   send-delay-ticks: 20
 
-# ==============================================================================
-#                       CƠ CHẾ KHỞI ĐỘNG LẠI AN TOÀN (SAFE RESTART)
-# ==============================================================================
-# Đảm bảo dữ liệu máy chủ được bảo toàn nguyên vẹn, không gây lỗi thế giới hoặc crash.
+# ------------------------------------------------------------------------------
+# Safe Restart Mechanism
+# ------------------------------------------------------------------------------
+# Purpose: Protects world data and player inventories during shutdown.
 safe-restart:
-  # Tự động lưu toàn bộ dữ liệu thế giới (world.save()) trước khi tắt máy chủ
+  # Save all loaded worlds before shutting down (true | false). Default: true
   save-worlds: true
-  
-  # Kick an toàn toàn bộ người chơi còn lại trên máy chủ trước khi dừng server
+
+  # Safely kick any remaining players before shutdown (true | false). Default: true
   kick-players-before-shutdown: true
-  
-  # Lệnh dùng để khởi động lại máy chủ trên Console.
-  # Thường là: 'restart' (Spigot/Paper) hoặc 'stop' (đối với script loop tự bật lại)
+
+  # Console command executed to restart the server.
+  # Common values: "restart" (Spigot/Paper) or "stop" (for auto-restart shell loops)
+  # Default: "restart"
   restart-command: "restart"
-  
-  # Danh sách các lệnh tuỳ chỉnh thực thi trên Console trước khi restart
-  # Ví dụ: lưu dữ liệu các plugin khác ("save-all", "authme save", v.v.)
+
+  # Optional list of console commands to run right before restarting.
+  # Example: ["save-all", "authme save"]
+  # Default: []
   commands-before-restart: []
 
-# ==============================================================================
-#                         HIỆU ỨNG ÂM THANH (SOUND EFFECTS)
-# ==============================================================================
+# ------------------------------------------------------------------------------
+# Sound Effects
+# ------------------------------------------------------------------------------
+# Purpose: Plays a sound effect to online players on each countdown milestone.
 sound:
-  # Bật/Tắt phát âm thanh đếm ngược cho người chơi
+  # Enable or disable countdown sounds (true | false). Default: true
   enabled: true
-  
-  # Tên âm thanh trong Minecraft (Tương thích 1.18 -> 26.x)
-  # Ví dụ: BLOCK_NOTE_BLOCK_PLING, ENTITY_EXPERIENCE_ORB_PICKUP, UI_BUTTON_CLICK
+
+  # Minecraft sound name (compatible with 1.18 - 26.x).
+  # Examples: "BLOCK_NOTE_BLOCK_PLING", "ENTITY_EXPERIENCE_ORB_PICKUP", "UI_BUTTON_CLICK"
+  # Default: "BLOCK_NOTE_BLOCK_PLING"
   name: "BLOCK_NOTE_BLOCK_PLING"
-  
-  # Âm lượng (Volume)
+
+  # Sound volume (0.0 - 2.0+). Default: 1.0
   volume: 1.0
-  
-  # Cao độ (Pitch)
+
+  # Sound pitch (0.5 - 2.0). Default: 1.2
   pitch: 1.2

@@ -1,6 +1,7 @@
 package com.github.athanh.royAutoRestart.config;
 
 import com.github.athanh.royAutoRestart.models.RestartTime;
+import lombok.Getter;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
@@ -15,6 +16,7 @@ import java.util.List;
 /**
  * Manages configuration loading for config.yml and discord.yml.
  */
+@Getter
 public class ConfigManager {
 
     private final Plugin plugin;
@@ -37,6 +39,9 @@ public class ConfigManager {
     private float soundVolume;
     private float soundPitch;
 
+    private List<String> commandAliases;
+    private boolean updateCheckerEnabled;
+
     // Discord Config
     private FileConfiguration discordConfig;
 
@@ -47,8 +52,13 @@ public class ConfigManager {
     }
 
     public void load() {
-        // Save default config.yml & discord.yml if not existing
-        plugin.saveDefaultConfig();
+        // Save/update config.yml preserving user values and comments
+        File configFile = new File(plugin.getDataFolder(), "config.yml");
+        if (!configFile.exists()) {
+            plugin.saveDefaultConfig();
+        } else {
+            ConfigUpdater.update(plugin, "config.yml", configFile);
+        }
         plugin.reloadConfig();
         FileConfiguration config = plugin.getConfig();
 
@@ -99,7 +109,11 @@ public class ConfigManager {
         this.soundVolume = (float) config.getDouble("sound.volume", 1.0);
         this.soundPitch = (float) config.getDouble("sound.pitch", 1.2);
 
-        // 8. Load discord.yml
+        // 8. Command Aliases & Update Checker
+        this.commandAliases = config.getStringList("command-aliases");
+        this.updateCheckerEnabled = config.getBoolean("update-checker.enabled", true);
+
+        // 9. Load & update discord.yml
         loadDiscordConfig();
     }
 
@@ -136,69 +150,11 @@ public class ConfigManager {
 
     private void loadDiscordConfig() {
         File discordFile = new File(plugin.getDataFolder(), "discord.yml");
-        if (!discordFile.exists()) {
-            plugin.saveResource("discord.yml", false);
-        }
+        ConfigUpdater.update(plugin, "discord.yml", discordFile);
         this.discordConfig = YamlConfiguration.loadConfiguration(discordFile);
     }
 
     public ZoneId getZoneId() {
         return zoneId != null ? zoneId : ZoneId.of("Asia/Ho_Chi_Minh");
-    }
-
-    public List<RestartTime> getRestartTimes() {
-        return restartTimes;
-    }
-
-    public List<Integer> getCountdownTimes() {
-        return countdownTimes;
-    }
-
-    public boolean isBungeecordEnabled() {
-        return bungeecordEnabled;
-    }
-
-    public String getLobbyServer() {
-        return lobbyServer;
-    }
-
-    public int getSendDelayTicks() {
-        return sendDelayTicks;
-    }
-
-    public boolean isSaveWorlds() {
-        return saveWorlds;
-    }
-
-    public boolean isKickPlayersBeforeShutdown() {
-        return kickPlayersBeforeShutdown;
-    }
-
-    public String getRestartCommand() {
-        return restartCommand;
-    }
-
-    public List<String> getCommandsBeforeRestart() {
-        return commandsBeforeRestart;
-    }
-
-    public boolean isSoundEnabled() {
-        return soundEnabled;
-    }
-
-    public String getSoundName() {
-        return soundName;
-    }
-
-    public float getSoundVolume() {
-        return soundVolume;
-    }
-
-    public float getSoundPitch() {
-        return soundPitch;
-    }
-
-    public FileConfiguration getDiscordConfig() {
-        return discordConfig;
     }
 }
